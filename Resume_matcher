@@ -1,0 +1,101 @@
+import streamlit as st
+from sklearn.feature_extraction.text 
+import TfidfVectorizer
+from sklearn.metrics.pairwise 
+import cosine_similarity
+import PyPDF2
+
+st.set_page_config(
+    page_title="Resume Matcher",
+    page_icon="📄",
+    layout="centered"
+)
+
+st.title("📄 Resume Matcher")
+st.write("Compare your resume with a job description and find the match percentage.")
+
+# Resume upload
+resume_file = st.file_uploader(
+    "Upload your Resume (PDF)",
+    type=["pdf"]
+)
+
+# Job description
+job_description = st.text_area(
+    "Paste Job Description",
+    height=250
+)
+
+
+def extract_text_from_pdf(file):
+    """Extract text from uploaded PDF."""
+    reader = PyPDF2.PdfReader(file)
+    text = ""
+
+    for page in reader.pages:
+        text += page.extract_text() or ""
+
+    return text
+
+
+def calculate_match(resume_text, job_text):
+    """Calculate similarity percentage between resume and job description."""
+
+    documents = [resume_text, job_text]
+
+    vectorizer = TfidfVectorizer(
+        stop_words="english"
+    )
+
+    vectors = vectorizer.fit_transform(documents)
+
+    similarity = cosine_similarity(
+        vectors[0:1],
+        vectors[1:2]
+    )[0][0]
+
+    return similarity * 100
+
+
+if st.button("🔍 Check Resume Match"):
+
+    if resume_file is None:
+        st.warning("Please upload your resume.")
+
+    elif not job_description.strip():
+        st.warning("Please enter the job description.")
+
+    else:
+        # Extract resume text
+        resume_text = extract_text_from_pdf(resume_file)
+
+        # Calculate match
+        match_percentage = calculate_match(
+            resume_text,
+            job_description
+        )
+
+        st.success("Resume analyzed successfully!")
+
+        st.metric(
+            "Resume Match Score",
+            f"{match_percentage:.2f}%"
+        )
+
+        # Progress bar
+        st.progress(
+            min(int(match_percentage), 100)
+        )
+
+        # Result
+        if match_percentage >= 80:
+            st.success("Excellent Match! 🎉")
+
+        elif match_percentage >= 60:
+            st.info("Good Match 👍")
+
+        elif match_percentage >= 40:
+            st.warning("Average Match ⚠️")
+
+        else:
+            st.error("Low Match. Consider improving your resume.")
